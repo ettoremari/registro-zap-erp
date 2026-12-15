@@ -68,7 +68,7 @@ function parseRecordText(text: string, key: string): RegistroZapRecord {
     folderName: folder,
     date,
     location: get("local") || folder.replace(/^\d{4}-\d{2}-\d{2}\s*-\s*/, ""),
-    vaccinationLocation: get("local de vacinacao"),
+    vaccineType: get("tipo de vacina"),
     responsible: get("responsavel"),
     vaccinatorName: get("nome de quem fez a vacina", "vacinador"),
     vaccinesPerformed: /^\d+$/.test(quantityRaw) ? Number(quantityRaw) : null,
