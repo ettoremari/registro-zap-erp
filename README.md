@@ -7,7 +7,7 @@ ERP de consulta e consolidação dos registros de vacinação enviados pelo Regi
 - Consulta os registros históricos existentes em `REGISTROS/*/registro.txt`.
 - Lê os arquivos diretamente do bucket privado por meio de um binding R2 no Worker.
 - Converte os campos do TXT em registros exibidos no ERP.
-- A sincronização manual consulta novamente o bucket; novos envios aparecem na próxima sincronização.
+- A primeira consulta importa o histórico; depois, a API busca incrementalmente os novos TXT a cada 2 minutos e também permite sincronização manual.
 - Não copia, modifica ou exclui os arquivos originais.
 - Não utiliza dados demonstrativos nem `localStorage` como fonte dos módulos integrados.
 
