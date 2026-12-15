@@ -9,7 +9,7 @@ app.use("/api/*", async (c, next) => {
     .split(",").map((value) => value.trim()).filter(Boolean);
   const middleware = cors({
     origin: (origin) => allowed.includes(origin) ? origin : "",
-    allowMethods: ["GET", "OPTIONS"],
+    allowMethods: ["GET", "PUT", "OPTIONS"],
     allowHeaders: ["Content-Type"],
     credentials: true,
     maxAge: 86400,
@@ -127,6 +127,69 @@ app.get("/api/records", async (c) => {
     hasMore: listed.truncated,
     source: "cloudflare-r2",
   }, 200, { "Cache-Control": "private, no-store" });
+});
+
+
+async function requireAccess(c: Parameters<Parameters<typeof app.get>[1]>[0]): Promise<boolean> {
+  const assertion = c.req.header("Cf-Access-Jwt-Assertion");
+  return Boolean(c.env.ACCESS_TEAM_DOMAIN && c.env.ACCESS_AUD && assertion &&
+    await validateAccessJwt(assertion, c.env.ACCESS_TEAM_DOMAIN, c.env.ACCESS_AUD));
+}
+
+app.get("/api/photos", async (c) => {
+  if (!(await requireAccess(c))) return c.json({ error: "Acesso não autorizado." }, 401);
+  const key = c.req.query("key") || "";
+  const prefix = c.env.REGISTRO_ZAP_PREFIX || "REGISTROS/";
+  if (!key.startsWith(prefix) || !/\/[^/]+\.(jpg|jpeg|png|webp)$/i.test(key) || key.includes("..")) {
+    return c.json({ error: "Foto inválida." }, 400);
+  }
+  const object = await c.env.FILES.get(key);
+  if (!object) return c.json({ error: "Foto não encontrada." }, 404);
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("Content-Disposition", 'inline; filename="' + key.split("/").pop()!.replace(/["\\\\]/g, "") + '"');
+  return new Response(object.body, { headers });
+});
+
+type StockItem = { id: string; location: string; responsible: string; balance: number; updatedAt: string; notes?: string };
+const STOCK_KEY = "ERP/estoque-responsaveis.json";
+
+app.get("/api/stock", async (c) => {
+  if (!(await requireAccess(c))) return c.json({ error: "Acesso não autorizado." }, 401);
+  const savedObject = await c.env.FILES.get(STOCK_KEY);
+  let saved: StockItem[] = [];
+  if (savedObject) {
+    try { saved = JSON.parse(await savedObject.text()) as StockItem[]; } catch { saved = []; }
+  }
+  const byId = new Map(saved.map(item => [item.id, item]));
+  const listed = await c.env.FILES.list({ prefix: c.env.REGISTRO_ZAP_PREFIX || "REGISTROS/", limit: 1000 });
+  const txts = listed.objects.filter(o => o.key.toLowerCase().endsWith("/registro.txt"));
+  for (const object of txts) {
+    const stored = await c.env.FILES.get(object.key);
+    if (!stored) continue;
+    const record = parseRecordText(await stored.text(), object.key);
+    if (record.remainingStock === null) continue;
+    const responsible = record.responsible || record.vaccinatorName || "Responsável não informado";
+    const location = record.location || "Local não informado";
+    const id = [location, responsible].join("::").toLocaleLowerCase("pt-BR");
+    const previous = byId.get(id);
+    if (!previous || record.date > previous.updatedAt.slice(0, 10)) {
+      byId.set(id, { id, location, responsible, balance: record.remainingStock, updatedAt: record.date, notes: "Importado do registro de vacinação" });
+    }
+  }
+  return c.json({ items: [...byId.values()].sort((a,b) => a.location.localeCompare(b.location) || a.responsible.localeCompare(b.responsible)) }, 200, { "Cache-Control": "private, no-store" });
+});
+
+app.put("/api/stock", async (c) => {
+  if (!(await requireAccess(c))) return c.json({ error: "Acesso não autorizado." }, 401);
+  let body: { items?: StockItem[] };
+  try { body = await c.req.json(); } catch { return c.json({ error: "JSON inválido." }, 400); }
+  if (!Array.isArray(body.items) || body.items.length > 2000 || body.items.some(i =>
+    !i || typeof i.id !== "string" || typeof i.location !== "string" || typeof i.responsible !== "string" ||
+    !Number.isSafeInteger(i.balance) || i.balance < 0)) return c.json({ error: "Itens de estoque inválidos." }, 400);
+  await c.env.FILES.put(STOCK_KEY, JSON.stringify(body.items), { httpMetadata: { contentType: "application/json; charset=utf-8" } });
+  return c.json({ ok: true, count: body.items.length });
 });
 
 app.all("/api/*", (c) => c.json({ error: "Endpoint não encontrado." }, 404));
