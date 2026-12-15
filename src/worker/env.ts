@@ -13,7 +13,7 @@ export type RegistroZapRecord = {
   folderName: string;
   date: string;
   location: string;
-  vaccinationLocation: string;
+  vaccineType: string;
   responsible: string;
   vaccinatorName: string;
   vaccinesPerformed: number | null;
