@@ -11,6 +11,7 @@ app.use("/api/*", async (c, next) => {
     origin: (origin) => allowed.includes(origin) ? origin : "",
     allowMethods: ["GET", "OPTIONS"],
     allowHeaders: ["Content-Type"],
+    credentials: true,
     maxAge: 86400,
   });
   return middleware(c, next);
@@ -92,12 +93,18 @@ app.get("/api/records", async (c) => {
   }
 
   const cursor = c.req.query("cursor");
+  const sinceValue = c.req.query("since");
+  const sinceDate = sinceValue ? new Date(sinceValue) : null;
+  const validSince = sinceDate && Number.isFinite(sinceDate.getTime()) ? sinceDate : null;
   const listed = await c.env.FILES.list({
     prefix: c.env.REGISTRO_ZAP_PREFIX || "REGISTROS/",
     cursor,
     limit: 1000,
   });
-  const txtObjects = listed.objects.filter((object) => object.key.toLowerCase().endsWith("/registro.txt"));
+  const txtObjects = listed.objects.filter((object) =>
+    object.key.toLowerCase().endsWith("/registro.txt") &&
+    (!validSince || object.uploaded > validSince),
+  );
   const records: RegistroZapRecord[] = [];
   for (let i = 0; i < txtObjects.length; i += 25) {
     const batch = txtObjects.slice(i, i + 25);
