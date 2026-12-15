@@ -39,11 +39,13 @@ export default function App() {
     setError("");
     try {
       const all: IntegratedRecord[] = [];
+      const incremental = lastSync !== null;
       let cursor: string | null = null;
       let pages = 0;
       do {
         const url = new URL(apiUrl("/api/records"), window.location.origin);
         if (cursor) url.searchParams.set("cursor", cursor);
+        if (incremental && lastSync) url.searchParams.set("since", lastSync.toISOString());
         const response = await fetch(url.toString(), { method: "GET", credentials: "include", headers: { Accept: "application/json" } });
         const payload = await response.json() as { records?: IntegratedRecord[]; nextCursor?: string | null; error?: string };
         if (!response.ok) throw new Error(payload.error || `Falha ao consultar R2 (HTTP ${response.status}).`);
@@ -53,7 +55,12 @@ export default function App() {
         if (pages >= 100) throw new Error("A consulta ultrapassou o limite de segurança de 100 páginas. Refinaremos a importação para esse volume.");
       } while (cursor);
       all.sort((a, b) => b.date.localeCompare(a.date) || a.folderName.localeCompare(b.folderName));
-      setRecords(all);
+      setRecords(current => {
+        if (!incremental) return all;
+        const merged = new Map(current.map(record => [record.id, record]));
+        for (const record of all) merged.set(record.id, record);
+        return [...merged.values()].sort((a, b) => b.date.localeCompare(a.date) || a.folderName.localeCompare(b.folderName));
+      });
       setLastSync(new Date());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível conectar à API do ERP.");
@@ -63,6 +70,10 @@ export default function App() {
   }
 
   useEffect(() => { void syncRecords(); }, []);
+  useEffect(() => {
+    const timer = window.setInterval(() => { void syncRecords(); }, 120000);
+    return () => window.clearInterval(timer);
+  }, [lastSync]);
 
   const units = useMemo(() => {
     const map = new Map<string, UnitSummary>();
@@ -114,7 +125,7 @@ export default function App() {
       <header className="topbar"><div><span className="crumb">{title}</span><h1>{section}</h1></div><div className="top-actions"><span className="demo-badge" style={{ background: error ? "#fde8e6" : "#e5f5ee", color: error ? "#a33d35" : "#187553" }}>{error ? "SEM CONEXÃO" : "R2 INTEGRADO"}</span><button className="btn secondary" onClick={() => void syncRecords()} disabled={loading}>{loading ? "Sincronizando..." : "↻ Sincronizar"}</button></div></header>
       {error && <div className="panel" style={{ borderColor: "#f0c7c2", marginBottom: 18 }}><b>Não foi possível carregar os registros.</b><p style={{ fontSize: 12, lineHeight: 1.6 }}>{error}</p><p style={{ fontSize: 11, color: "#8292a1" }}>Verifique a URL da API, o binding R2 e a proteção Cloudflare Access. Nenhum dado demonstrativo será exibido como se fosse real.</p></div>}
       {loading && records.length === 0 && <div className="panel"><p>Conectando ao Registro Zap e consultando os arquivos históricos no R2...</p></div>}
-      {!loading && !error && <p style={{ color: "#8292a1", fontSize: 10, margin: "-12px 0 18px" }}>{records.length} registros encontrados · Última sincronização: {lastSync?.toLocaleString("pt-BR")}</p>}
+      {!loading && !error && <p style={{ color: "#8292a1", fontSize: 10, margin: "-12px 0 18px" }}>{records.length} registros encontrados · Última sincronização: {lastSync?.toLocaleString("pt-BR")} · atualização automática a cada 2 minutos</p>}
       {section === "Visão geral" && <section>
         <div className="welcome"><div><p className="eyebrow">INTEGRAÇÃO REGISTRO ZAP</p><h2>Dados operacionais do bucket R2</h2><p>O painel consolida os arquivos registro.txt armazenados no bucket existente.</p></div><div className="welcome-icon">✚</div></div>
         <div className="kpi-grid"><Kpi label="Registros importados" value={money(records.length)} hint="Arquivos históricos e novos envios"/><Kpi label="Vacinas realizadas" value={money(totalDoses)} hint="Total informado nos TXT"/><Kpi label="Locais identificados" value={money(units.length)} hint="Extraídos dos registros"/><Kpi label="Profissionais identificados" value={money(professionals.length)} hint="Responsável ou vacinador informado"/></div>
