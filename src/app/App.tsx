@@ -22,7 +22,7 @@ const nav: { name: Section; icon: string }[] = [
   { name: "Estoque", icon: "▦" }, { name: "Unidades", icon: "⌖" }, { name: "Profissionais", icon: "♙" }, { name: "Relatórios", icon: "▥" },
 ];
 const money = (n: number) => new Intl.NumberFormat("pt-BR").format(n);
-const apiBase = (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "";
+const apiBase = (import.meta as ImportMeta & { env: { VITE_API_BASE_URL?: string } }).env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "/api/erp";
 const apiUrl = (path: string) => `${apiBase}${path}`;
 
 export default function App() {
