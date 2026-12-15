@@ -11,7 +11,7 @@
   "r2_buckets": [
     {
       "binding": "FILES",
-      "bucket_name": "registro-documentos"
+      "bucket_name": "arquivos-registro-drive"
     }
   ],
   "vars": {
