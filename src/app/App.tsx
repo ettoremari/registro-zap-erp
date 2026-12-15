@@ -88,7 +88,7 @@ export default function App() {
   }
   useEffect(() => { if (section === "Estoque") void loadStock(); }, [section]);
   const updateStock = (id: string, balance: number) => setStockItems(items => items.map(item => item.id === id ? { ...item, balance, updatedAt: new Date().toISOString() } : item));
-  const photoHref = (record: IntegratedRecord, photo: string) => apiUrl("/api/photos") + "?key=" + encodeURIComponent(record.sourceKey.replace(/registro\\.txt$/i, photo));
+  const photoHref = (record: IntegratedRecord, photo: string) => apiUrl("/api/photos") + "?key=" + encodeURIComponent(record.sourceKey.replace(/registro\.txt$/i, photo));
   useEffect(() => {
     const timer = window.setInterval(() => { void syncRecords(); }, 120000);
     return () => window.clearInterval(timer);
