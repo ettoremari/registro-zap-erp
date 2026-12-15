@@ -130,7 +130,7 @@ app.get("/api/records", async (c) => {
 });
 
 
-async function requireAccess(c: Parameters<Parameters<typeof app.get>[1]>[0]): Promise<boolean> {
+async function requireAccess(c: { req: { header(name: string): string | undefined }; env: Env }): Promise<boolean> {
   const assertion = c.req.header("Cf-Access-Jwt-Assertion");
   return Boolean(c.env.ACCESS_TEAM_DOMAIN && c.env.ACCESS_AUD && assertion &&
     await validateAccessJwt(assertion, c.env.ACCESS_TEAM_DOMAIN, c.env.ACCESS_AUD));
