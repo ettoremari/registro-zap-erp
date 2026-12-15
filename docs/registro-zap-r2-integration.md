@@ -7,8 +7,9 @@ O ERP lê diretamente o bucket R2 já utilizado pelo Registro Zap. Não cria, mo
 - Prefixo consultado: `REGISTROS/`.
 - Arquivo de dados: `registro.txt` dentro de cada pasta de registro.
 - Fotos permanecem armazenadas no R2; esta primeira versão importa a lista dos nomes, não publica URLs públicas.
-- A consulta é feita sob demanda e a sincronização do ERP pode ser acionada pelo botão **Sincronizar**.
-- Novos envios aparecem na próxima sincronização. Não há cópia duplicada nem necessidade de webhook para esta leitura: o ERP consulta o próprio bucket.
+- A consulta inicial importa todo o histórico. Depois, a API usa a data de envio dos objetos para buscar somente arquivos TXT novos ou atualizados.
+- O ERP consulta automaticamente a cada 2 minutos e também oferece o botão **Sincronizar**.
+- Novos envios aparecem em até aproximadamente 2 minutos, sem webhook e sem duplicar registros. Não há cópia duplicada nem necessidade de webhook para esta leitura: o ERP consulta o próprio bucket.
 
 ## 1. Conferir o bucket
 
