@@ -1,7 +1,7 @@
 {
   "name": "registro-zap-erp",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,8 +9,6 @@
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
-    "db:migrate:local": "wrangler d1 migrations apply registro-zap-erp-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply registro-zap-erp-db --remote",
     "typecheck": "tsc -b --pretty"
   },
   "dependencies": {
