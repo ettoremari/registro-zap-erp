@@ -124,8 +124,7 @@ export default function App() {
   const exportCsv = () => {
     const rows = [["Data", "Local", "Local de vacinação", "Responsável", "Vacinador", "Vacinas realizadas", "Estoque restante", "Pasta R2"],
       ...filtered.map(r => [r.date, r.location, r.vaccinationLocation, r.responsible, r.vaccinatorName, String(r.vaccinesPerformed ?? ""), String(r.remainingStock ?? ""), r.folderName])];
-    const csv = rows.map(row => row.map(v => '"' + v.replaceAll('"', '""') + '"').join(";")).join("
-");
+    const csv = rows.map(row => row.map(v => '"' + v.replaceAll('"', '""') + '"').join(";")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     a.download = "registros-registro-zap.csv";
