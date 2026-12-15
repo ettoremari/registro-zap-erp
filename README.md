@@ -1,45 +1,53 @@
 # Registro Zap ERP
 
-ERP independente para gestão operacional de vacinação.
+ERP de consulta e consolidação dos registros de vacinação enviados pelo Registro Zap, utilizando o Cloudflare Worker e o bucket R2 já existente. Esta versão não depende de D1.
 
-## Demonstração funcional (sem integração)
+## Integração atual com R2
 
-A interface já permite navegar pelos módulos e operar com dados demonstrativos:
-- Painel com indicadores, atividade recente e visão resumida do estoque.
-- Registros de vacinação: cadastrar, pesquisar, filtrar por unidade e exportar CSV.
-- Catálogo de vacinas: cadastrar imunizantes e apresentações.
-- Estoque: registrar entradas, aplicações e perdas; consultar saldos por unidade e vacina.
-- Unidades: cadastrar locais de vacinação.
-- Profissionais: cadastrar profissionais e vinculá-los às unidades.
-- Relatórios: produção por unidade e indicadores consolidados.
+- Consulta os registros históricos existentes em `REGISTROS/*/registro.txt`.
+- Lê os arquivos diretamente do bucket privado por meio de um binding R2 no Worker.
+- Converte os campos do TXT em registros exibidos no ERP.
+- A sincronização manual consulta novamente o bucket; novos envios aparecem na próxima sincronização.
+- Não copia, modifica ou exclui os arquivos originais.
+- Não utiliza dados demonstrativos nem `localStorage` como fonte dos módulos integrados.
 
-Os dados iniciais são fictícios. Alterações ficam salvas no armazenamento local do navegador utilizado, e podem ser restauradas pelo botão de seta circular no canto inferior direito. Não há login nesta demonstração. Os dados não são compartilhados entre computadores ou usuários, não são gravados no D1 e não são enviados ao R2.
+### Módulos
 
-**Não insira dados pessoais, dados de pacientes ou informações reais de saúde.** Esta demonstração serve para validar fluxos e interface, não para operação assistencial.
-
-## Integração futura
-
-A integração com o Registro Zap não é necessária para utilizar a demonstração. Quando implementada, os registros recebidos pelo webhook deverão ser persistidos no banco D1, com autenticação, auditoria, validação e controle de acesso.
-
-## Stack planejada
-- React + TypeScript + Vite
-- Hono API no Cloudflare Workers
-- Cloudflare D1 para dados relacionais
-- Cloudflare R2 privado para fotografias e documentos
-- Wrangler para desenvolvimento, migrações e deploy
+- **Visão geral:** totais reais de registros, doses informadas, locais e profissionais.
+- **Registros:** consulta, pesquisa, filtro por local e exportação CSV.
+- **Unidades:** locais identificados nos arquivos TXT.
+- **Profissionais:** nomes identificados nos campos de responsável/vacinador.
+- **Relatórios:** consolidação da produção informada.
+- **Vacinas e estoque:** exibem os limites dos dados atuais. O TXT não discrimina imunizantes, lotes ou movimentações; o estoque restante é apenas o valor reportado em cada envio, não um saldo consolidado.
 
 ## Desenvolvimento local
+
 Requisitos: Node.js 22 ou superior.
 
-```bash
-npm install
-npm run dev
+```powershell
+npm.cmd install
+npm.cmd run dev
 ```
 
-O modo de demonstração funciona sem configurar Cloudflare, D1, R2 ou o webhook. O endpoint de saúde da API e a integração são recursos separados.
+Para a interface local consultar o Worker publicado, crie `.env.local` com:
 
-## Cloudflare
-Para configurar o backend, criar o banco D1, preencher o `database_id` em `wrangler.jsonc`, aplicar as migrações e configurar os secrets conforme `docs/deployment-cloudflare.md`.
+```dotenv
+VITE_API_BASE_URL=https://SEU-HOSTNAME-DO-ERP
+```
 
-## Segurança e dados pessoais
-Antes de uso real, implementar e testar autenticação, autorização por organização/unidade, trilha de auditoria, retenção, backups, gestão de incidentes e revisão LGPD. A demonstração atual usa exclusivamente dados fictícios no navegador.
+A API precisa estar publicada, com o binding R2 configurado e protegida por Cloudflare Access. Sem API, o ERP mostra o erro de conexão; não substitui dados reais por simulações.
+
+## Publicação e configuração
+
+Consulte [docs/registro-zap-r2-integration.md](docs/registro-zap-r2-integration.md) para:
+- conferir o nome do bucket R2;
+- configurar Cloudflare Access e seus secrets;
+- publicar o Worker;
+- executar a interface local apontando para a API;
+- entender os limites do formato TXT.
+
+## Segurança
+
+O bucket deve permanecer privado. A API valida o JWT emitido pelo Cloudflare Access e falha de forma fechada quando Access não está configurado. Restrinja a política Access aos e-mails autorizados. Não coloque credenciais em variáveis `VITE_*`.
+
+Esta primeira integração é somente leitura e não substitui uma revisão de segurança, privacidade, LGPD e autorização por organização/unidade antes do uso operacional.
