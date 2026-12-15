@@ -78,6 +78,7 @@ export default function App() {
     const f = form;
     if (modal === "record") {
       if (!f.unitId || !f.professionalId || !f.vaccineId || !f.quantity || Number(f.quantity) < 1) { setNotice("Preencha unidade, profissional, vacina e quantidade."); return; }
+      if (balance(f.unitId, f.vaccineId) < Number(f.quantity)) { setNotice("Saldo insuficiente. Registre uma entrada antes de lançar essa aplicação."); return; }
       const r: RecordItem = { id: uid(), date: f.date || today, unitId: f.unitId, professionalId: f.professionalId, vaccineId: f.vaccineId, quantity: Number(f.quantity), batch: f.batch || "Não informado", notes: f.notes || "", status: f.status || "Pendente", source: "Lançamento manual" };
       setData(d => ({ ...d, records: [r, ...d.records], movements: [...d.movements, { id: uid(), date: r.date, unitId: r.unitId, vaccineId: r.vaccineId, type: "Aplicação", quantity: r.quantity, batch: r.batch, note: "Baixa automática do registro" }] }));
       setNotice("Registro salvo e estoque atualizado.");
