@@ -16,7 +16,8 @@
   ],
   "vars": {
     "REGISTRO_ZAP_PREFIX": "REGISTROS/",
-    "CORS_ORIGIN": "http://localhost:5173"
+    "CORS_ORIGIN": "http://localhost:5173",
+    "ACCESS_AUD": "b77aee5f736d408a3d2e5d509b2f9cbdb1addf4da892e292f73b34eb2c9bc5a7"
   },
   "observability": { "enabled": true }
 }
